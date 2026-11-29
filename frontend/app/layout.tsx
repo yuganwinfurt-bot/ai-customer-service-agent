@@ -18,7 +18,7 @@ export default function RootLayout({
     <html lang="zh-CN" className="h-full antialiased">
       <body className="min-h-full bg-[#f4f6f9]">
         <AuthProvider><AppShell>{children}</AppShell></AuthProvider>
-        <Script src="/password-input.js?v=20261127-2" strategy="afterInteractive" />
+        <Script src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/password-input.js?v=20261127-2`} strategy="afterInteractive" />
       </body>
     </html>
   );
