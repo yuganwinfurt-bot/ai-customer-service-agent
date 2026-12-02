@@ -102,8 +102,8 @@ def latest_sync():
 
 @router.post("/sync", status_code=202)
 def sync_support(request: WebRequest, db: Session = Depends(get_db)):
-    if not request.client or request.client.host not in {"127.0.0.1", "::1"}:
-        raise HTTPException(403, "同步功能仅允许本机工作台调用")
+    # The staff session middleware authenticates this endpoint. Behind Nginx,
+    # request.client is the proxy address and must not be used as the auth boundary.
     current = request_rag('jobs/latest')
     if current and current['status'] in {'queued', 'running'}:
         return {**current, "reused": True}

@@ -114,6 +114,9 @@ def import_record(db, data):
         source_updated = max([source_time(data.get("update_time") or data["create_time"])] + [source_time(m["create_time"]) for m in data.get("messages", [])])
         ticket.updated_at = source_updated if fresh else max(ticket.updated_at, source_updated)
     if data.get("conversation_closed"):
+        # Keep newly queued messages visible with autoflush disabled before
+        # assigning/cancelling outbox entries for the closed conversation.
+        db.flush()
         cancel_closed_outbox(db, ticket.id)
     link.snapshot, link.synced_at = data, datetime.utcnow()
     capture_ticket(db, ticket, data)
@@ -186,7 +189,11 @@ def queue_replies(db, ticket_id=None, commit=True):
     if ticket_id is not None:
         q = q.filter(Message.ticket_id == ticket_id)
     prefix = hashlib.sha256(os.getenv("ECOMMERCE_BRIDGE_TOKEN", "").encode()).hexdigest()[:16]
-    for message in q.all():
+    seen_message_ids = set()
+    for message in q.distinct().all():
+        if message.id in seen_message_ids:
+            continue
+        seen_message_ids.add(message.id)
         db.add(EcommerceMessage(message_id=message.id, client_message_id=f"support:{prefix}:{message.id}"))
     if commit:
         db.commit()
